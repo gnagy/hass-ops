@@ -81,6 +81,11 @@ hass-ops makes the registries something you can version:
   lookup); it runs only for the targeted instance, and the token is never printed or written to a file.
 - **Nothing writes without showing you first.** `deploy` prints its rsync dry run and lists planned deletions on
   their own, then asks. `apply` and `promote` print a plan and send nothing without `--write`.
+- **A stale checkout cannot revert the instance.** Before it connects, `deploy` and `apply --write` run
+  `git fetch` and refuse unless the config repo is clean under the paths they push and not behind its upstream.
+  Ahead is allowed, with a note that the commits are unpushed. Diverged, no upstream, a detached HEAD and a
+  failed fetch also refuse, each with the git command that fixes it; `--allow-stale` overrides, for
+  emergencies. Dry runs report the same problems without refusing.
 - **Hard stops where a mistake is expensive.** `deploy` runs `check` first, refuses any deletion touching
   `.storage`, a database or `secrets.yaml` whatever your exclude list says, and ends with `ha core check`.
   `apply` validates every area, label and entity before the first write, so a typo sends nothing.

@@ -38,6 +38,7 @@ from typing import Any
 
 import yaml
 
+from hass_ops import gitguard
 from hass_ops.ha_api import HaApiError
 from hass_ops.project import current
 from hass_ops.ha_ws import HaWs
@@ -495,7 +496,20 @@ def main() -> int:
         action="store_true",
         help="actually apply. Without this nothing is sent to the instance",
     )
+    parser.add_argument(
+        "--allow-stale",
+        action="store_true",
+        help="write even if desired/ is dirty, or its repo is behind or diverged or cannot be fetched (emergencies)",
+    )
     args = parser.parse_args()
+
+    project = current()
+    code = gitguard.guard(
+        project.root, [project.desired, args.entity_map],
+        action="apply", enforce=args.write, allow_stale=args.allow_stale,
+    )
+    if code:
+        return code
     targets = args.targets or ["registry", "dashboards"]
 
     # Both the plan and the per-write log must land on one stream. Logging to

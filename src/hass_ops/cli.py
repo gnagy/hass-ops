@@ -17,6 +17,7 @@ import sys
 from importlib import resources
 from pathlib import Path
 
+from hass_ops import gitguard
 from hass_ops import project as project_mod
 
 # command -> (module, one-line description). The module's main() parses the remaining arguments itself.
@@ -27,7 +28,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "drift": ("", "pull, then fail if exports/ changed: something was edited outside the repo"),
     "promote": ("hass_ops.promote", "adopt exports/ into desired/ (dry run unless --write)"),
     "apply": ("hass_ops.apply", "reconcile the instance toward desired/ (dry run unless --write)"),
-    "deploy": ("", "rsync the config to the instance, after check and a dry run; --dry-run stops there"),
+    "deploy": ("", "rsync the config to the instance, after the git guard, check and a dry run; --dry-run stops there"),
     "reload": ("hass_ops.reload", "reload config domains, e.g. `reload automation template`; never a restart"),
     "exec": ("", "run a command with the instance in its environment: `exec -- docker compose up -d`"),
     "ha-mcp": ("hass_ops.ha_mcp", "run the ha-mcp MCP server against the instance, settings from [ha_mcp]"),
@@ -58,7 +59,17 @@ def _deploy(proj: project_mod.Project, prog: str, argv: list[str]) -> int:
     parser.add_argument("--dry-run", action="store_true", help="show what rsync would change; transfer nothing")
     parser.add_argument("--yes", action="store_true", help="do not ask before transferring")
     parser.add_argument("--skip-check", action="store_true", help="skip `check` before a real deploy")
+    parser.add_argument(
+        "--allow-stale", action="store_true",
+        help="deploy even if the config repo is dirty, behind or diverged, or cannot be fetched (emergencies)",
+    )
     args = parser.parse_args(argv)
+    code = gitguard.guard(
+        proj.root, [proj.config, proj.rsyncignore],
+        action="deploy", enforce=not args.dry_run, allow_stale=args.allow_stale,
+    )
+    if code:
+        return code
     if not args.dry_run and not args.skip_check:
         code = _run_module("hass_ops.validate.entity_refs", f"{prog} check", [])
         if code:

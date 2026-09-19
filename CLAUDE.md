@@ -26,6 +26,8 @@ commands (`check`, `pull`, `drift`, `apply` without `--write`, `deploy --dry-run
   whole action list as missing entities.
 - Every write operation logs which instance it targets, at INFO, *before* acting.
 - Writing commands are idempotent and dry-run by default (`--write` to act), printing the diff without writing.
+- A command that pushes repo state to an instance runs `gitguard.guard()` before it connects, over the paths
+  it pushes. Don't bypass it in code; `--allow-stale` is the user's override.
 - Pull sorts by `unique_id`. Without deterministic ordering every pull is churn and the diff
   stops meaning anything.
 - Registry and Lovelace operations need the **WebSocket** API, not REST.

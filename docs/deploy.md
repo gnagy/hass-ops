@@ -16,12 +16,14 @@ hass-ops deploy --yes        # without the confirmation prompt
 
 `deploy` copies with rsync over ssh. In order, it:
 
-1. runs `check`, and stops if it fails (`--skip-check` skips this);
-2. runs rsync as a dry run and prints every file it would change;
-3. lists any files it would delete, separately, so they cannot scroll past;
-4. refuses outright if a deletion would touch `.storage`, a database or `secrets.yaml`;
-5. asks before sending anything;
-6. sends the files, then runs `ha core check` on the instance.
+1. checks the config repo with git, and stops if it is behind its upstream or has uncommitted changes in
+   `ha-config/` ([the git guard](architecture.md#how-it-keeps-that-safe); `--allow-stale` overrides);
+2. runs `check`, and stops if it fails (`--skip-check` skips this);
+3. runs rsync as a dry run and prints every file it would change;
+4. lists any files it would delete, separately, so they cannot scroll past;
+5. refuses outright if a deletion would touch `.storage`, a database or `secrets.yaml`;
+6. asks before sending anything;
+7. sends the files, then runs `ha core check` on the instance.
 
 **Deletions are the risk.** rsync runs with `--delete-after`: a file on the instance that is neither in
 `ha-config/` nor matched by `.rsyncignore` is deleted. Read the planned deletions every time. If one surprises

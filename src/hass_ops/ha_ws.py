@@ -14,6 +14,7 @@ should be built against the fixtures a pull produces.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from pathlib import Path
@@ -21,7 +22,7 @@ from typing import Any
 
 from hass_ops.ha_api import HaApiError, resolve_instance
 
-from websockets.sync.client import connect
+from websockets.asyncio.client import connect
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +34,42 @@ DEFAULT_TIMEOUT = 30
 # can handle. The registries on a large instance are not far behind. This is a
 # read-only tool talking to a machine on the LAN, so the cap buys nothing.
 MAX_FRAME_BYTES = 64 * 1024 * 1024
+
+
+class _Connection:
+    """A synchronous face on an asyncio WebSocket: ``send``, ``recv(timeout=)`` and ``close``.
+
+    ``websockets.sync`` reads on a background thread while the caller writes on another, both on one TLS socket.
+    On some Python/OpenSSL builds (seen with CPython 3.13.6 on OpenSSL 3.0.16, macOS) the write then never
+    completes: the request is not sent, the proxy gives up after a minute and the client reports "did not
+    receive a valid HTTP response". The asyncio client is single-threaded and does not do that. The loop runs only
+    while a call is waiting, so keepalive pings are off; every call is short and the session is not kept idle.
+    """
+
+    def __init__(self, url: str, open_timeout: float, max_size: int) -> None:
+        self._loop = asyncio.new_event_loop()
+        try:
+            self._ws = self._loop.run_until_complete(
+                connect(url, open_timeout=open_timeout, max_size=max_size, ping_interval=None)
+            )
+        except BaseException:
+            self._loop.close()
+            raise
+
+    def send(self, message: str) -> None:
+        self._loop.run_until_complete(self._ws.send(message))
+
+    def recv(self, timeout: float | None = None) -> str | bytes:
+        try:
+            return self._loop.run_until_complete(asyncio.wait_for(self._ws.recv(), timeout))
+        except asyncio.TimeoutError as exc:
+            raise TimeoutError("no frame within the timeout") from exc
+
+    def close(self) -> None:
+        try:
+            self._loop.run_until_complete(self._ws.close())
+        finally:
+            self._loop.close()
 
 
 class HaWsError(HaApiError):
@@ -58,9 +95,7 @@ class HaWs:
         raise HaWsError(f"cannot derive a WebSocket URL from {base_url!r}")
 
     def __enter__(self) -> HaWs:
-        self._connection = connect(
-            self._url, open_timeout=self._timeout, max_size=MAX_FRAME_BYTES
-        )
+        self._connection = _Connection(self._url, self._timeout, MAX_FRAME_BYTES)
         self._authenticate()
         return self
 

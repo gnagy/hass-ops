@@ -46,7 +46,7 @@ if not hacs:
 token = hacs[0]["data"].get("token", "")
 req = urllib.request.Request(
     "https://api.github.com/rate_limit",
-    headers={"Authorization": "token " + token, "User-Agent": "ha-workspace-preflight"},
+    headers={"Authorization": "token " + token, "User-Agent": "hass-ops"},
 )
 try:
     with urllib.request.urlopen(req, timeout=15) as r:

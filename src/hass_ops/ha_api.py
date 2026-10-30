@@ -30,6 +30,28 @@ class HaApiError(RuntimeError):
     """Anything that stops a call reaching the instance or coming back intact."""
 
 
+def rejected_token(instance: str, token: str) -> str:
+    """Why an instance may have refused its token, from the token's shape alone. The token is never shown.
+
+    A long-lived access token is a JWT: three base64url parts joined by dots, the first starting ``eyJ``, about
+    180 characters in all. One that is not that shape was most likely cut short or mangled when it was stored,
+    as the macOS Keychain's password prompt does past 128 characters. One that is was revoked, expired or made
+    on another instance.
+    """
+    source = f"HA_{instance.upper()}_TOKEN, or the instance's token_command"
+    parts = token.split(".")
+    if len(parts) == 3 and token.startswith("eyJ") and all(parts):
+        return (
+            f"{instance} rejected its token ({source}). It has the shape of a long-lived access token, so it may "
+            "have been deleted, or made on another instance: create a new one under Profile → Security."
+        )
+    return (
+        f"{instance} rejected its token ({source}): it is {len(token)} characters, and a long-lived access token "
+        "is a JWT of three parts joined by dots, starting eyJ, about 180 characters. It was probably cut short "
+        "when it was stored. Store it again, passing it as an argument, as docs/setup.md (Give it a token) shows."
+    )
+
+
 def resolve_instance() -> tuple[str, str, str]:
     """Return ``(instance, base_url, token)`` from the environment.
 
@@ -88,6 +110,9 @@ class HaApi:
             with urllib.request.urlopen(request, timeout=DEFAULT_TIMEOUT) as response:
                 raw = response.read().decode()
         except urllib.error.HTTPError as exc:
+            if exc.code == 401:
+                reason = rejected_token(self.instance, self._token)
+                raise HaApiError(f"{method} /api/{path} -> HTTP 401. {reason}") from exc
             detail = exc.read().decode(errors="replace")[:300]
             raise HaApiError(f"{method} /api/{path} -> HTTP {exc.code}: {detail}") from exc
         except urllib.error.URLError as exc:

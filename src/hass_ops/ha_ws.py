@@ -20,7 +20,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from hass_ops.ha_api import HaApiError, resolve_instance
+from hass_ops.ha_api import HaApiError, rejected_token, resolve_instance
 
 from websockets.asyncio.client import connect
 
@@ -125,10 +125,7 @@ class HaWs:
         self._send({"type": "auth", "access_token": self._token})
         result = self._receive()
         if result.get("type") == "auth_invalid":
-            raise HaWsError(
-                f"authentication rejected by {self.instance}: {result.get('message')}. "
-                "The token (HA_<INSTANCE>_TOKEN) may have been revoked."
-            )
+            raise HaWsError(f"{result.get('message')}. {rejected_token(self.instance, self._token)}")
         if result.get("type") != "auth_ok":
             raise HaWsError(f"expected auth_ok, got {result.get('type')!r}")
 

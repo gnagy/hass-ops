@@ -506,7 +506,7 @@ def main() -> int:
     project = current()
     code = gitguard.guard(
         project.root, [project.desired, args.entity_map],
-        action="apply", enforce=args.write, allow_stale=args.allow_stale,
+        action="apply", enforce=args.write, allow_stale=args.allow_stale, allow_dirty=project.allow_dirty,
     )
     if code:
         return code

@@ -66,7 +66,7 @@ def _deploy(proj: project_mod.Project, prog: str, argv: list[str]) -> int:
     args = parser.parse_args(argv)
     code = gitguard.guard(
         proj.root, [proj.config, proj.rsyncignore],
-        action="deploy", enforce=not args.dry_run, allow_stale=args.allow_stale,
+        action="deploy", enforce=not args.dry_run, allow_stale=args.allow_stale, allow_dirty=proj.allow_dirty,
     )
     if code:
         return code

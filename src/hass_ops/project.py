@@ -12,6 +12,10 @@ instances it deploys to:
     [check]
     skip_dirs = ["www"]         # directories under config/ that hold no HA YAML
 
+    [guard]
+    allow_dirty = true          # the default: uncommitted changes are deployed with a note; false refuses them.
+                                # Behind its upstream always refuses
+
     [instances.prod]
     url = "https://homeassistant.example"
     ssh = "homeassistant"       # ssh host for deploys and `ha core check`
@@ -89,6 +93,7 @@ class Project:
     exports: Path
     rsyncignore: Path
     skip_dirs: frozenset[str] = frozenset()
+    allow_dirty: bool = True
     instances: dict[str, Instance] = field(default_factory=dict)
     ha_mcp: HaMcp | None = None
 
@@ -167,6 +172,7 @@ def load(path: Path) -> Project:
         exports=at("exports", "exports"),
         rsyncignore=at("rsyncignore", ".rsyncignore"),
         skip_dirs=frozenset(data.get("check", {}).get("skip_dirs", ["www"])),
+        allow_dirty=bool(data.get("guard", {}).get("allow_dirty", True)),
         instances=instances,
         ha_mcp=ha_mcp,
     )

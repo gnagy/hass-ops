@@ -8,6 +8,12 @@ describes. Before either writes, the checkout must be:
   clean       no modified, staged or untracked files under the paths being pushed
   not behind  its branch's upstream, after a `git fetch`
 
+Uncommitted changes are normally allowed: a change is tested on the instance before it is committed, and the
+last commit is the way back. `inspect` and `guard` take that as `allow_dirty`, which the project sets (`[guard]`
+in hass-ops.toml, true by default): "clean" is then only a note, listing the files that go out with no commit
+behind them. With `allow_dirty = false` they refuse instead. "Not behind" is not negotiable either way, since
+that is the one that reverts the instance.
+
 Ahead passes, so an experiment can go out without being pushed, with a note that another checkout's next
 deploy will replace it. Everything else refuses with the reason and the git command that fixes it: diverged,
 no upstream, a detached HEAD, a fetch that fails (offline), no repository at all. `--allow-stale` downgrades
@@ -55,8 +61,10 @@ def _last_line(text: str) -> str:
     return lines[-1] if lines else "no output"
 
 
-def inspect(start: Path, paths: Sequence[Path], fetch: bool = True, action: str = "deploy") -> Report:
-    """Check the repository holding `start`: clean under `paths`, and not behind its upstream."""
+def inspect(
+    start: Path, paths: Sequence[Path], fetch: bool = True, action: str = "deploy", allow_dirty: bool = False
+) -> Report:
+    """Check the repository holding `start`: clean under `paths` (a note when `allow_dirty`), and not behind."""
     report = Report()
     top_result = _git(start, "rev-parse", "--show-toplevel")
     if top_result.returncode != 0:
@@ -80,10 +88,16 @@ def inspect(start: Path, paths: Sequence[Path], fetch: bool = True, action: str 
         elif dirty := status.stdout.splitlines():
             shown = "\n".join(f"      {line}" for line in dirty[:_SHOW_DIRTY])
             more = f"\n      ... and {len(dirty) - _SHOW_DIRTY} more" if len(dirty) > _SHOW_DIRTY else ""
-            report.problems.append(Problem(
-                f"{len(dirty)} uncommitted or untracked file(s) would go out that no commit holds:\n{shown}{more}",
-                f"commit them (or `{g} stash -u`), then run again",
-            ))
+            if allow_dirty:
+                report.notes.append(
+                    f"{len(dirty)} uncommitted or untracked file(s) go out that no commit holds, so the working "
+                    f"tree is their only copy until committed:\n{shown}{more}"
+                )
+            else:
+                report.problems.append(Problem(
+                    f"{len(dirty)} uncommitted or untracked file(s) would go out that no commit holds:\n{shown}{more}",
+                    f"commit them (or `{g} stash -u`), then run again",
+                ))
 
     branch_result = _git(top, "symbolic-ref", "-q", "--short", "HEAD")
     if branch_result.returncode != 0:
@@ -141,12 +155,15 @@ def inspect(start: Path, paths: Sequence[Path], fetch: bool = True, action: str 
     return report
 
 
-def guard(start: Path, paths: Sequence[Path], *, action: str, enforce: bool, allow_stale: bool) -> int:
+def guard(
+    start: Path, paths: Sequence[Path], *, action: str, enforce: bool, allow_stale: bool, allow_dirty: bool = False
+) -> int:
     """Inspect, print the outcome to stderr, and return 0 to go ahead or EXIT_STALE to refuse.
 
-    `enforce` is false for a dry run: problems are reported, never refused.
+    `enforce` is false for a dry run: problems are reported, never refused. `allow_dirty` is the project's
+    setting that uncommitted changes may go out, with a note.
     """
-    report = inspect(start, paths, action=action)
+    report = inspect(start, paths, action=action, allow_dirty=allow_dirty)
     for note in report.notes:
         print(f"note: {note}", file=sys.stderr)
     if not report.problems:

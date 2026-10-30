@@ -59,6 +59,12 @@ def reasons(report: gitguard.Report) -> str:
     return "\n".join(p.reason for p in report.problems)
 
 
+def strict_in_project(repo: Path) -> None:
+    """The project asks for a clean tree: `[guard] allow_dirty = false`."""
+    toml = repo / project.FILENAME
+    toml.write_text(toml.read_text() + "\n[guard]\nallow_dirty = false\n")
+
+
 def test_clean_and_in_sync_passes(machines: tuple[Path, Path]) -> None:
     here, _ = machines
     report = gitguard.inspect(here, deployed(here))
@@ -188,6 +194,7 @@ def test_deploy_refuses_before_anything_runs(
     machines: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     here, _ = machines
+    strict_in_project(here)
     (here / ".rsyncignore").write_text("")
 
     def no_call(*args: object, **kwargs: object) -> int:
@@ -202,6 +209,7 @@ def test_apply_write_refuses_before_connecting(
     machines: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     here, _ = machines
+    strict_in_project(here)
     (here / "desired" / "entity-map.yaml").write_text("{x: 1}\n")
     monkeypatch.setenv("HASS_OPS_PROJECT", str(here))  # apply reads the project's paths at import
     from hass_ops import apply
@@ -212,3 +220,59 @@ def test_apply_write_refuses_before_connecting(
     monkeypatch.setattr(apply, "HaWs", no_connect)
     monkeypatch.setattr(apply, "ENTITY_MAP", here / "desired" / "entity-map.yaml")
     assert cli.main(["-C", str(here), "apply", "--write"]) == gitguard.EXIT_STALE
+
+
+def test_allow_dirty_is_the_default_and_the_project_can_turn_it_off(machines: tuple[Path, Path]) -> None:
+    here, _ = machines
+    assert project.load(here / project.FILENAME).allow_dirty is True
+    strict_in_project(here)
+    assert project.load(here / project.FILENAME).allow_dirty is False
+
+
+def test_allow_dirty_turns_modified_and_untracked_files_into_a_note(machines: tuple[Path, Path]) -> None:
+    here, _ = machines
+    (here / "ha-config" / "configuration.yaml").write_text("a: 2\n")
+    (here / "ha-config" / "packages").mkdir()
+    (here / "ha-config" / "packages" / "new.yaml").write_text("b: 1\n")
+    report = gitguard.inspect(here, deployed(here), allow_dirty=True)
+    assert report.problems == []
+    assert len(report.notes) == 1
+    assert "2 uncommitted or untracked file(s) go out that no commit holds" in report.notes[0]
+    assert "ha-config/configuration.yaml" in report.notes[0] and "ha-config/packages/new.yaml" in report.notes[0]
+
+
+def test_allow_dirty_does_not_excuse_being_behind(machines: tuple[Path, Path]) -> None:
+    here, there = machines
+    commit(there, "ha-config/configuration.yaml", "a: 3\n")
+    git(there, "push", "-q")
+    (here / "ha-config" / "other.yaml").write_text("c: 1\n")
+    report = gitguard.inspect(here, deployed(here), allow_dirty=True)
+    assert "1 commit(s) behind origin/master" in reasons(report)
+    assert any("uncommitted" in n for n in report.notes)
+
+
+def test_guard_goes_ahead_with_a_dirty_note_when_allowed(
+    machines: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    here, _ = machines
+    (here / "ha-config" / "configuration.yaml").write_text("a: 2\n")
+    assert gitguard.guard(here, deployed(here), action="deploy", enforce=True, allow_stale=False, allow_dirty=True) == 0
+    err = capsys.readouterr().err
+    assert "note: 1 uncommitted or untracked file(s) go out" in err and "REFUSING" not in err
+
+
+def test_deploy_goes_past_the_guard_for_a_dirty_tree_by_default(
+    machines: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    here, _ = machines
+    (here / ".rsyncignore").write_text("")
+    calls: list[str] = []
+
+    def record(*args: object, **kwargs: object) -> int:
+        calls.append("called")
+        return 0
+
+    monkeypatch.setattr(cli, "_run_module", record)
+    monkeypatch.setattr(cli.subprocess, "call", record)
+    assert cli.main(["-C", str(here), "deploy", "--yes"]) == 0
+    assert calls, "deploy never got past the guard"

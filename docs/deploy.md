@@ -16,8 +16,9 @@ hass-ops deploy --yes        # without the confirmation prompt
 
 `deploy` copies with rsync over ssh. In order, it:
 
-1. checks the config repo with git, and stops if it is behind its upstream or has uncommitted changes in
-   `ha-config/` ([the git guard](architecture.md#how-it-keeps-that-safe); `--allow-stale` overrides);
+1. checks the config repo with git, stops if it is behind its upstream, and lists any uncommitted changes in
+   `ha-config/` it is about to send ([the git guard](architecture.md#how-it-keeps-that-safe); `--allow-stale`
+   overrides);
 2. runs `check`, and stops if it fails (`--skip-check` skips this);
 3. runs rsync as a dry run and prints every file it would change;
 4. lists any files it would delete, separately, so they cannot scroll past;

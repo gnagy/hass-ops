@@ -22,7 +22,7 @@ Three rules this script exists to obey:
   what it keeps.
 
   Emit nothing that changes on its own.  No timestamps, no `modified_at`, no
-  HACS `available_version`. Anything that moves without a human moving it turns
+  Marketplace `available_version`. Anything that moves without a human moving it turns
   drift detection into noise and trains people to ignore it.
 """
 
@@ -109,7 +109,7 @@ CONFIG_ENTRY_FIELDS = ("domain", "title")
 
 # available_version is upstream news, not local state: it moves when a
 # maintainer tags a release, which would show up as drift nobody caused.
-HACS_FIELDS = ("full_name", "name", "category", "domain", "installed_version")
+MARKETPLACE_FIELDS = ("full_name", "name", "category", "domain", "installed_version")
 
 DASHBOARD_META_FIELDS = (
     "id",
@@ -191,17 +191,32 @@ def pull_config_entries(ws: HaWs, out: Path) -> str:
     return f"config_entries.yaml: {len(payload)} entries (domain and title only)"
 
 
-def pull_hacs(ws: HaWs, out: Path) -> str:
-    repositories = ws.try_command("hacs/repositories/list")
-    if repositories is None:
-        return "hacs.yaml: skipped, HACS not available on this instance"
+# Marketplace is what HACS became; its websocket commands moved from `hacs/` to
+# `marketplace/`. The old prefix is the fallback for an instance still on HACS.
+MARKETPLACE_PREFIXES = ("marketplace", "hacs")
 
-    # The command returns the whole catalogue — nearly 4000 repositories, and
+
+def pull_marketplace(ws: HaWs, out: Path) -> str:
+    for prefix in MARKETPLACE_PREFIXES:
+        repositories = ws.try_command(f"{prefix}/repositories/list")
+        if repositories is not None:
+            break
+    else:
+        return "marketplace.yaml: skipped, neither Marketplace nor HACS is available on this instance"
+
+    # The command returns the whole catalogue — thousands of repositories, and
     # over the default WebSocket frame cap. Only what is installed is state.
     installed = [r for r in repositories if r.get("installed")]
-    payload = [keep(r, HACS_FIELDS) for r in sorted_by(installed, "full_name")]
-    dump(out / "hacs.yaml", payload)
-    return f"hacs.yaml: {len(payload)} installed of {len(repositories)} in catalogue"
+    payload = [keep(r, MARKETPLACE_FIELDS) for r in sorted_by(installed, "full_name")]
+    dump(out / "marketplace.yaml", payload)
+
+    # The export was hacs.yaml until the rename; a leftover would never update again.
+    stale = out / "hacs.yaml"
+    note = ""
+    if stale.exists():
+        stale.unlink()
+        note = ", removed the old hacs.yaml"
+    return f"marketplace.yaml: {len(payload)} installed of {len(repositories)} in catalogue (via {prefix}/){note}"
 
 
 def pull_dashboards(ws: HaWs, out: Path) -> str:
@@ -249,9 +264,12 @@ def pull_dashboards(ws: HaWs, out: Path) -> str:
 EXPORTERS = {
     "registry": pull_registry,
     "config_entries": pull_config_entries,
-    "hacs": pull_hacs,
+    "marketplace": pull_marketplace,
     "dashboards": pull_dashboards,
 }
+
+# Old exporter names still accepted on the command line.
+EXPORTER_ALIASES = {"hacs": "marketplace"}
 
 
 def main() -> int:
@@ -259,11 +277,11 @@ def main() -> int:
     parser.add_argument(
         "only",
         nargs="*",
-        choices=[*EXPORTERS, []],
+        choices=[*EXPORTERS, *EXPORTER_ALIASES, []],
         help=f"limit to some exporters ({', '.join(EXPORTERS)}); default is all",
     )
     args = parser.parse_args()
-    selected = args.only or list(EXPORTERS)
+    selected = [EXPORTER_ALIASES.get(name, name) for name in args.only] or list(EXPORTERS)
 
     try:
         with HaWs() as ws:

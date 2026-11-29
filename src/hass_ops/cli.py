@@ -23,8 +23,12 @@ from hass_ops import project as project_mod
 # command -> (module, one-line description). The module's main() parses the remaining arguments itself.
 COMMANDS: dict[str, tuple[str, str]] = {
     "check": ("hass_ops.validate.entity_refs", "parse all config YAML and check entity_id references live"),
-    "hacs": ("hass_ops.validate.hacs", "HACS checks: `resources` (every Lovelace resource loads), `preflight`"),
-    "pull": ("hass_ops.pull", "read tier-2 state (registries, dashboards, HACS, config entries) into exports/"),
+    "marketplace": (
+        "hass_ops.validate.marketplace",
+        "Marketplace (formerly HACS) checks: `resources` (every Lovelace resource loads), `preflight`",
+    ),
+    "hacs": ("hass_ops.validate.marketplace", "alias for `marketplace`, the name HACS had before"),
+    "pull": ("hass_ops.pull", "read tier-2 state (registries, dashboards, Marketplace, config entries) into exports/"),
     "drift": ("", "pull, then fail if exports/ changed: something was edited outside the repo"),
     "promote": ("hass_ops.promote", "adopt exports/ into desired/ (dry run unless --write)"),
     "apply": ("hass_ops.apply", "reconcile the instance toward desired/ (dry run unless --write)"),

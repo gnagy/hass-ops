@@ -28,8 +28,8 @@ log = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 30
 
-# websockets defaults to a 1 MiB frame cap, which HACS blows through instantly:
-# hacs/repositories/list returns its entire catalogue, not just what is
+# websockets defaults to a 1 MiB frame cap, which Marketplace blows through instantly:
+# marketplace/repositories/list returns its entire catalogue, not just what is
 # installed, and the client gets a 1009 close mid-pull rather than an error it
 # can handle. The registries on a large instance are not far behind. This is a
 # read-only tool talking to a machine on the LAN, so the cap buys nothing.
@@ -155,7 +155,7 @@ class HaWs:
     def try_command(self, command_type: str, **fields: object) -> Any | None:
         """Like ``command`` but returns None when the command is unavailable.
 
-        For optional surfaces — HACS is not installed everywhere, and the
+        For optional surfaces — Marketplace is not installed everywhere, and the
         default dashboard raises when it is strategy-generated rather than
         stored.
         """

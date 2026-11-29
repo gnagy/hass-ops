@@ -25,7 +25,7 @@ skip_dirs = ["www"]              # directories under config/ that hold no Home A
 
 [instances.prod]
 url = "https://homeassistant.example"
-ssh = "homeassistant"            # ssh host for deploy, `ha core check` and `hacs preflight`
+ssh = "homeassistant"            # ssh host for deploy, `ha core check` and `marketplace preflight`
 token_command = "security find-generic-password -s hass-ops -a prod -w"
 default = true
 
@@ -135,7 +135,7 @@ the instance that is neither in `config` nor matched by `.rsyncignore` is delete
 therefore the most important file in the project. It needs to cover:
 
 - Runtime state Home Assistant owns: `.storage/`, the databases, logs, `secrets.yaml`, backups.
-- Anything installed by something else: HACS (`custom_components/`, `www/community/`), add-ons, the ESPHome
+- Anything installed by something else: Marketplace, formerly HACS (`custom_components/`, `www/community/`), add-ons, the ESPHome
   Device Builder's build directories.
 - Blueprints Home Assistant ships and regenerates on upgrade.
 - Anything else on your instance you do not track.

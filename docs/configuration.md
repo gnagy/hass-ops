@@ -37,7 +37,7 @@ ssh = "ha-test"
 read_only = false
 
 [ha_mcp]                         # optional; only `hass-ops ha-mcp` reads it
-package = "ha-mcp==8.5.0"
+package = "ha-mcp==9.3.0"
 
 [ha_mcp.env]
 ENABLE_TOOL_SEARCH = true
@@ -83,7 +83,7 @@ from environment variables; hass-ops builds them from this file. See
 
 | Key                                 | Required | What                                                                |
 |-------------------------------------|----------|---------------------------------------------------------------------|
-| `package`                           | yes      | What `uvx` runs. Pin a version: `ha-mcp==8.5.0`                     |
+| `package`                           | yes      | What `uvx` runs. Pin a version: `ha-mcp==9.3.0`                     |
 | `env`                               | no       | ha-mcp variables for every instance; booleans become `true`/`false` |
 | `instances.<name>.ha_mcp.read_only` | no       | `READ_ONLY_MODE` for that instance. **Defaults to true**            |
 | `instances.<name>.ha_mcp.env`       | no       | Variables for that instance only, overriding `[ha_mcp.env]`         |

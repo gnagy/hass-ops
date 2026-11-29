@@ -19,7 +19,7 @@ read_only = false
 env = { LOG_LEVEL = "DEBUG" }
 
 [ha_mcp]
-package = "ha-mcp==8.5.0"
+package = "ha-mcp==9.3.0"
 
 [ha_mcp.env]
 ENABLE_TOOL_SEARCH = true
@@ -43,7 +43,7 @@ def _build(proj_dir: Path, instance: str) -> tuple[list[str], dict[str, str]]:
 
 def test_read_only_unless_the_file_says_otherwise(proj_dir: Path) -> None:
     command, env = _build(proj_dir, "prod")
-    assert command == ["uvx", "ha-mcp==8.5.0"]
+    assert command == ["uvx", "ha-mcp==9.3.0"]
     assert env["READ_ONLY_MODE"] == "true"
     assert env["HOMEASSISTANT_URL"] == "https://prod.example"
     assert env["HOMEASSISTANT_TOKEN"] == "prod-tok"
@@ -75,7 +75,7 @@ def test_read_only_must_be_a_boolean(proj_dir: Path) -> None:
 
 
 def test_package_is_required(proj_dir: Path) -> None:
-    (proj_dir / project.FILENAME).write_text(TOML.replace('package = "ha-mcp==8.5.0"', ""))
+    (proj_dir / project.FILENAME).write_text(TOML.replace('package = "ha-mcp==9.3.0"', ""))
     with pytest.raises(project.ProjectError, match=r"\[ha_mcp\] needs package"):
         project.load(proj_dir / project.FILENAME)
 
@@ -91,4 +91,4 @@ def test_print_hides_the_token(proj_dir: Path, capsys: pytest.CaptureFixture[str
     assert "HOMEASSISTANT_TOKEN=<hidden>" in out
     assert "test-tok" not in out
     assert "READ_ONLY_MODE=false" in out
-    assert out.rstrip().endswith("uvx ha-mcp==8.5.0")
+    assert out.rstrip().endswith("uvx ha-mcp==9.3.0")

@@ -29,7 +29,7 @@ token_command = "security find-generic-password -s hass-ops -a test -w"
 # read_only = false
 #
 # [ha_mcp]
-# package = "ha-mcp==8.5.0"
+# package = "ha-mcp==9.3.0"
 #
 # [ha_mcp.env]
 # ENABLE_TOOL_SEARCH = true

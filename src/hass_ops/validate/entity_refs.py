@@ -11,6 +11,9 @@ Three tiers of finding:
   MISSING   referenced but no such entity exists   -> exit 1
   DEAD      exists but is unavailable/unknown      -> exit 0, or 1 with --strict
 
+It also checks every `!secret` against the local secrets files (validate/secret_refs.py): a missing
+secret fails, an unused one is a warning.
+
 DEAD matters as much as MISSING in practice. The upstairs hallway ran for three
 months against an IKEA sensor that had dropped off the mesh: the entity_id still
 resolved, so nothing anywhere complained.
@@ -40,6 +43,7 @@ import yaml
 
 from hass_ops.ha_api import HaApi, HaApiError
 from hass_ops.project import current
+from hass_ops.validate import secret_refs
 
 CONFIG_DIR = current().config
 
@@ -249,6 +253,16 @@ def main() -> int:
     for path, message in parse_errors:
         print(f"\nPARSE  {relative(path)}\n       {message}")
 
+    secrets = secret_refs.check(CONFIG_DIR, files)
+    for name, path, line in secrets.missing:
+        print(f"\nSECRET   {name}  (in no secrets.yaml at or above the file)\n         {relative(path)}:{line}")
+    if secrets.unchecked:
+        names = sorted({name for name, _, _ in secrets.unchecked})
+        print(f"\nUNCHECKED  {len(names)} secret name(s): no local secrets.yaml to check them in; "
+              "run `hass-ops secrets pull`")
+    for name, path in secrets.unused:
+        print(f"\nUNUSED   {name}  (no YAML references it)\n         {relative(path)}")
+
     missing = sorted(eid for eid in references if eid not in live)
     dead = sorted(eid for eid in references if live.get(eid) in DEAD_STATES)
 
@@ -263,15 +277,19 @@ def main() -> int:
             print(f"         {relative(path)}:{line}")
 
     print()
-    if not missing and not dead and not parse_errors:
+    if not missing and not dead and not parse_errors and not secrets.missing:
         print(f"ok: all {len(references)} referenced entities resolve and are alive")
+        if secrets.secrets_files:
+            print("ok: every !secret resolves in the local secrets files"
+                  + (f"; {len(secrets.unused)} unused (a warning)" if secrets.unused else ""))
         return 0
 
     print(
         f"summary: {len(missing)} missing, {len(dead)} dead, "
-        f"{len(parse_errors)} unparseable"
+        f"{len(parse_errors)} unparseable, {len(secrets.missing)} missing secret(s), "
+        f"{len(secrets.unused)} unused secret(s)"
     )
-    if missing or parse_errors:
+    if missing or parse_errors or secrets.missing:
         return 1
     if dead and args.strict:
         return 1

@@ -34,6 +34,13 @@ instances it deploys to:
     [instances.test.ha_mcp]     # optional, per instance; read_only defaults to true
     read_only = false
 
+    [secrets]                   # optional: files `hass-ops secrets` syncs, outside the config sync
+    state = ".hass-ops/secrets.json"   # the default; per machine, keep it out of git
+    [[secrets.files]]
+    remote = "/config/secrets.yaml"    # absolute path on the instance
+    local = "ha-config/secrets.yaml"   # relative to hass-ops.toml; must be ignored by git
+    kind = "keyed"                     # keyed: a flat YAML map, diffed by key; opaque: any file, diffed whole
+
 Tokens are never in the file. An instance's token is `HA_<NAME>_TOKEN` from the environment when that is set,
 otherwise the output of its `token_command`, run through the shell: a keychain or password-manager lookup
 such as `security find-generic-password ... -w` (macOS), `op read op://...`, `pass show ...` or
@@ -85,6 +92,18 @@ class HaMcp:
     env: dict[str, str] = field(default_factory=dict)
 
 
+SECRET_KINDS = ("keyed", "opaque")
+
+
+@dataclass(frozen=True)
+class SecretFile:
+    """One file `hass-ops secrets` syncs: where it is on the instance, where its local copy is, and its kind."""
+
+    remote: str
+    local: Path
+    kind: str
+
+
 @dataclass(frozen=True)
 class Project:
     root: Path
@@ -96,6 +115,8 @@ class Project:
     allow_dirty: bool = True
     instances: dict[str, Instance] = field(default_factory=dict)
     ha_mcp: HaMcp | None = None
+    secrets: tuple[SecretFile, ...] = ()
+    secrets_state: Path | None = None
 
     def relative(self, path: Path) -> str:
         """A path as shown to the user: relative to the project root when it is inside it."""
@@ -165,6 +186,8 @@ def load(path: Path) -> Project:
         if not isinstance(table.get("package"), str) or not table["package"]:
             raise ProjectError(f"{path}: [ha_mcp] needs package, e.g. package = \"ha-mcp==8.5.0\"")
         ha_mcp = HaMcp(package=table["package"], env=_env_table("ha_mcp.env", table.get("env", {})))
+    secrets_table = data.get("secrets", {})
+    secrets = _secret_files(path, root, secrets_table)
     return Project(
         root=root,
         config=at("config", "ha-config"),
@@ -175,7 +198,34 @@ def load(path: Path) -> Project:
         allow_dirty=bool(data.get("guard", {}).get("allow_dirty", True)),
         instances=instances,
         ha_mcp=ha_mcp,
+        secrets=secrets,
+        secrets_state=(root / secrets_table.get("state", ".hass-ops/secrets.json")).resolve(),
     )
+
+
+def _secret_files(path: Path, root: Path, table: object) -> tuple[SecretFile, ...]:
+    if not isinstance(table, dict):
+        raise ProjectError(f"{path}: [secrets] must be a table")
+    entries = table.get("files", [])
+    if not isinstance(entries, list):
+        raise ProjectError(f"{path}: secrets.files must be an array of tables, [[secrets.files]]")
+    files: list[SecretFile] = []
+    for n, entry in enumerate(entries, 1):
+        where = f"{path}: [[secrets.files]] #{n}"
+        if not isinstance(entry, dict):
+            raise ProjectError(f"{where} must be a table")
+        remote, local, kind = entry.get("remote"), entry.get("local"), entry.get("kind", "keyed")
+        if not isinstance(remote, str) or not remote.startswith("/"):
+            raise ProjectError(f"{where}: remote must be an absolute path on the instance")
+        if not isinstance(local, str) or not local or Path(local).is_absolute():
+            raise ProjectError(f"{where}: local must be a path relative to {FILENAME}")
+        if kind not in SECRET_KINDS:
+            raise ProjectError(f"{where}: kind must be one of {', '.join(SECRET_KINDS)}")
+        files.append(SecretFile(remote=remote, local=(root / local).resolve(), kind=kind))
+    remotes = [f.remote for f in files]
+    if len(set(remotes)) != len(remotes):
+        raise ProjectError(f"{path}: two [[secrets.files]] entries name the same remote path")
+    return tuple(files)
 
 
 # Set by `hass-ops ha-mcp` from the instance itself; a table that tried to set them would be ignored or would

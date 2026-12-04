@@ -79,6 +79,7 @@ repository](docs/setup.md).
 | Start of every session   | [Bring in changes made on the instance](docs/sync.md)                        | `drift`, `pull`, `promote`, and YAML edited on the instance   |
 | Making a change          | [Make and validate changes](docs/edit.md)                                    | editing YAML and `desired/`, `check`, planning with `apply`   |
 | Sending it               | [Deploy and verify](docs/deploy.md)                                          | `deploy`, `reload`, `apply --write`, verifying and undoing    |
+| Changing a secret        | [Sync secrets](docs/secrets.md)                                              | `secrets pull`, `diff`, `push`; why they are not in `deploy`  |
 | Everything else          | [Other operations](docs/operations.md)                                       | a test instance, scripts and MCP servers, HACS checks, tokens |
 | Reference                | [File formats](docs/file-formats.md), [Configuration](docs/configuration.md) | `exports/` and `desired/`; every setting in `hass-ops.toml`   |
 

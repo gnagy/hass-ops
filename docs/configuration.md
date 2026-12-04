@@ -92,6 +92,18 @@ from environment variables; hass-ops builds them from this file. See
 an `env` table; the file is refused if they do. hass-ops also sets two defaults that an `env` table may
 override: `HA_MCP_DISABLE_SETTINGS_UI=1` and `HA_MCP_CONFIG_DIR=~/.ha-mcp/<instance>`.
 
+### `[secrets]`
+
+The files `hass-ops secrets` syncs. Leave it out if you don't use it. See [Sync secrets](secrets.md).
+
+| Key                 | Required | What                                                                   |
+|---------------------|----------|------------------------------------------------------------------------|
+| `state`             | no       | Where the last sync is recorded, per machine. `.hass-ops/secrets.json` |
+| `[[secrets.files]]` | yes      | One table per file                                                     |
+| `files.remote`      | yes      | Absolute path on the instance                                          |
+| `files.local`       | yes      | Relative to `hass-ops.toml`. Must be ignored by git                    |
+| `files.kind`        | no       | `keyed` (the default), a flat YAML map; or `opaque`, any file          |
+
 ## Choosing the instance
 
 The target is resolved once per command: `-i`/`--instance`, then `HA_INSTANCE`, then the instance marked

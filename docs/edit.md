@@ -13,8 +13,8 @@ There are two places to edit, matching the two kinds of state:
 ## Edit the YAML
 
 Edit files in `ha-config/` as you would in `/config`. Keep credentials in `secrets.yaml` and refer to them with
-`!secret`; `secrets.yaml` is not in git, so it is edited on the instance, or deployed from a copy you keep
-elsewhere.
+`!secret`. `secrets.yaml` is not in git and `deploy` never sends it: keep it in step with the instance with
+[`hass-ops secrets`](secrets.md).
 
 ### check
 

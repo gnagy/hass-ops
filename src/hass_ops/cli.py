@@ -29,6 +29,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "promote": ("hass_ops.promote", "adopt exports/ into desired/ (dry run unless --write)"),
     "apply": ("hass_ops.apply", "reconcile the instance toward desired/ (dry run unless --write)"),
     "deploy": ("", "rsync the config to the instance, after the git guard, check and a dry run; --dry-run stops there"),
+    "secrets": ("hass_ops.secrets", "sync secret files with the instance, apart from deploy: `pull`, `diff`, `push`"),
     "reload": ("hass_ops.reload", "reload config domains, e.g. `reload automation template`; never a restart"),
     "exec": ("", "run a command with the instance in its environment: `exec -- docker compose up -d`"),
     "ha-mcp": ("hass_ops.ha_mcp", "run the ha-mcp MCP server against the instance, settings from [ha_mcp]"),

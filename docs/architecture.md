@@ -108,7 +108,7 @@ For contributors: a small Python package, `src/hass_ops/`.
 | `ha_api.py`                                      | REST client; standard library only, since every other module imports it                           |
 | `ha_ws.py`                                       | WebSocket client, for the registries and dashboards, which have no REST API                       |
 | `validate/entity_refs.py`                        | `check`                                                                                           |
-| `validate/hacs.py`                               | `hacs resources` and `hacs preflight`                                                             |
+| `validate/marketplace.py`                        | `marketplace resources` and `marketplace preflight` (`hacs` is an alias)                          |
 | `pull.py`, `promote.py`, `apply.py`, `reload.py` | the commands of the same names                                                                    |
 | `deploy.sh`                                      | the rsync and its guards, run by `deploy`                                                         |
 

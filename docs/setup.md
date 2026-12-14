@@ -18,7 +18,7 @@ It assumes hass-ops is [installed](install.md).
   ssh <ssh-host> 'rsync --version && ha core info'
   ```
 
-  Without ssh (a Container or Core install), everything except `deploy` and `hacs preflight` still works;
+  Without ssh (a Container or Core install), everything except `deploy` and `marketplace preflight` still works;
   copy `/config` into the repository by whatever means you have.
 - **A recent backup**, made in Home Assistant under Settings, System, Backups. Nothing here writes to the
   instance, but you will be deploying from this repository soon.
@@ -88,7 +88,7 @@ that is the next step.
 
 Copy [`examples/.rsyncignore`](../examples/.rsyncignore) to `.rsyncignore` and read it. It lists what lives
 on the instance but is not configuration you track: Home Assistant's own state in `.storage`, databases,
-logs, anything HACS or add-ons install.
+logs, anything Marketplace (HACS) or add-ons install.
 
 It matters twice. Now, it decides what the copy in the next step leaves behind. Later, `deploy` deletes
 anything on the instance that is neither in `ha-config/` nor listed here. Add anything else you find in
@@ -146,7 +146,7 @@ hass-ops pull
 git add exports && git commit -m "Record the instance's registries and dashboards"
 ```
 
-This records entity names, areas, labels, floors, dashboards made in the UI, integrations and HACS
+This records entity names, areas, labels, floors, dashboards made in the UI, integrations and Marketplace
 installs in `exports/`. From now on `hass-ops drift` tells you when any of it changes outside the repository.
 
 `desired/` starts empty, and `apply` does nothing until you add to it. [Make and validate changes](edit.md#declare-names-areas-labels-and-dashboards) explains how.
@@ -156,4 +156,4 @@ installs in `exports/`. From now on `hass-ops drift` tells you when any of it ch
 - [Bring in changes made on the instance](sync.md): start every session here.
 - [Make and validate changes](edit.md).
 - [Deploy and verify](deploy.md).
-- [Other operations](operations.md): a test instance, scripts and MCP servers, HACS checks.
+- [Other operations](operations.md): a test instance, scripts and MCP servers, Marketplace checks.

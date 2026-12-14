@@ -28,7 +28,7 @@ image/
 media/
 ip_bans.yaml
 
-# --- Installed by HACS or by add-ons, never by this repo ---
+# --- Installed by Marketplace (HACS) or by add-ons, never by this repo ---
 custom_components/
 www/community/
 esphome/.esphome/

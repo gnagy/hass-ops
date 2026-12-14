@@ -10,7 +10,7 @@ Written by `pull`; never edit these files, but commit them. They are what `drift
 |------------------------|------------------------------------------------------------------------------------------|
 | `registry.yaml`        | entities, devices, areas, floors and labels                                              |
 | `config_entries.yaml`  | each integration entry's domain and title, nothing else                                  |
-| `hacs.yaml`            | installed HACS repositories and their installed versions, when HACS is present           |
+| `marketplace.yaml`     | installed Marketplace (formerly HACS) repositories and their versions, when present      |
 | `dashboards/<id>.yaml` | each storage-mode dashboard: its metadata under `dashboard:`, its config under `config:` |
 
 Three rules make the output worth diffing:
@@ -19,7 +19,7 @@ Three rules make the output worth diffing:
   name, which would reorder the file on every rename.
 - **Named fields only.** Each exporter lists the fields it keeps, and drops everything else. Config entries in
   particular hold integration credentials, so only `domain` and `title` are kept.
-- **Nothing that changes on its own**: no timestamps, no firmware versions, no HACS `available_version`.
+- **Nothing that changes on its own**: no timestamps, no firmware versions, no Marketplace `available_version`.
   Two pulls of an unchanged instance write identical files.
 
 YAML-mode dashboards are skipped: Home Assistant resolves `!secret` when it loads one, so an export could

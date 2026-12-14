@@ -80,15 +80,16 @@ repository](docs/setup.md).
 | Making a change          | [Make and validate changes](docs/edit.md)                                    | editing YAML and `desired/`, `check`, planning with `apply`   |
 | Sending it               | [Deploy and verify](docs/deploy.md)                                          | `deploy`, `reload`, `apply --write`, verifying and undoing    |
 | Changing a secret        | [Sync secrets](docs/secrets.md)                                              | `secrets pull`, `diff`, `push`; why they are not in `deploy`  |
-| Everything else          | [Other operations](docs/operations.md)                                       | a test instance, scripts and MCP servers, HACS checks, tokens |
+| Everything else          | [Other operations](docs/operations.md)                                       | a test instance, scripts and MCP servers, Marketplace (HACS) checks, tokens |
 | Reference                | [File formats](docs/file-formats.md), [Configuration](docs/configuration.md) | `exports/` and `desired/`; every setting in `hass-ops.toml`   |
 
 ## Status
 
 Early. Extracted in September 2026 from one house's configuration, where it had been in use since August, and
-developed against Home Assistant 2026.8 and 2026.9. Command names and file formats may still change. The
-registry and dashboard commands use WebSocket messages Home Assistant does not promise to keep stable between
-releases.
+developed against Home Assistant 2026.8 and 2026.9. Its WebSocket commands were last checked on 2026.11.3.
+Command names and file formats may still change. The registry and dashboard commands use WebSocket messages
+Home Assistant does not promise to keep stable between releases; the HACS-to-Marketplace rename in core is one
+that moved.
 
 ## Develop
 

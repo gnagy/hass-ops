@@ -8,7 +8,7 @@ Changes on the instance come in two kinds, and hass-ops sees them differently:
 
 | Changed on the instance                                                                          | Lands in                | How you see it              |
 |--------------------------------------------------------------------------------------------------|-------------------------|-----------------------------|
-| Entity names, areas, labels, floors, device names, UI dashboards, integrations, HACS installs    | `.storage`              | `hass-ops drift`            |
+| Entity names, areas, labels, floors, device names, UI dashboards, integrations, Marketplace installs | `.storage`              | `hass-ops drift`            |
 | Automations, scripts and scenes edited in the UI; the File editor add-on; ESPHome Device Builder | YAML files in `/config` | `hass-ops deploy --dry-run` |
 
 The second row surprises people: the UI's automation, script and scene editors write to `automations.yaml`,
@@ -37,11 +37,11 @@ A change `drift` misses: a new dashboard, which appears as a new, untracked file
 
 ```shell
 hass-ops pull                          # everything
-hass-ops pull registry dashboards      # some of it: registry, config_entries, hacs, dashboards
+hass-ops pull registry dashboards      # some of it: registry, config_entries, marketplace, dashboards
 ```
 
 Read-only on the instance. Writes normalised YAML into `exports/<instance>/`: the registries, integrations
-(domain and title only), installed HACS repositories, and each UI dashboard.
+(domain and title only), installed Marketplace repositories, and each UI dashboard.
 [file-formats.md](file-formats.md#exports) describes the files. Two pulls of an unchanged instance produce
 identical files, so any difference is a real change.
 

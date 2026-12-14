@@ -27,7 +27,7 @@ instances it deploys to:
     ssh = "ha-test"
 
     [ha_mcp]                    # optional: what `hass-ops ha-mcp` runs, and settings for every instance
-    package = "ha-mcp==8.5.0"
+    package = "ha-mcp==9.3.0"
     [ha_mcp.env]
     ENABLE_TOOL_SEARCH = "true"
 
@@ -184,7 +184,7 @@ def load(path: Path) -> Project:
     if "ha_mcp" in data:
         table = data["ha_mcp"]
         if not isinstance(table.get("package"), str) or not table["package"]:
-            raise ProjectError(f"{path}: [ha_mcp] needs package, e.g. package = \"ha-mcp==8.5.0\"")
+            raise ProjectError(f"{path}: [ha_mcp] needs package, e.g. package = \"ha-mcp==9.3.0\"")
         ha_mcp = HaMcp(package=table["package"], env=_env_table("ha_mcp.env", table.get("env", {})))
     secrets_table = data.get("secrets", {})
     secrets = _secret_files(path, root, secrets_table)

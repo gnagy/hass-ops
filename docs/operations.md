@@ -63,22 +63,28 @@ With `read_only = false` only on the test instance, agents can try writes there 
 read-only. ha-mcp enforces read-only mode at the tool layer: the token is still an administrator's, so it is a
 guard against a careless agent, not against anyone holding the token.
 
-## HACS checks
+## Marketplace checks
 
 ```shell
-hass-ops hacs preflight      # before updating anything through HACS
-hass-ops hacs resources      # after
+hass-ops marketplace preflight      # before updating anything through Marketplace
+hass-ops marketplace resources      # after
 ```
 
-HACS updates a dashboard card by deleting its files and then downloading the new release. If the GitHub token
-HACS holds has been revoked, the download fails and the card is left with no files, while HACS still records
+Marketplace is what HACS became: the same thing under a new name, with config entry domain `marketplace`,
+websocket commands under `marketplace/` and `.storage/marketplace.*` files. `hass-ops hacs` still works as an
+alias, and both checks fall back to the old `hacs` names on an instance that still runs HACS.
+
+Marketplace updates a dashboard card by deleting its files and then downloading the new release. If its GitHub
+token has been revoked, the download fails and the card is left with no files, while Marketplace still records
 it as installed. Nothing reports it until a dashboard shows "Custom element doesn't exist".
 
-- `preflight` asks GitHub whether HACS's token is still accepted. It runs on the instance over ssh, where the
-  token is, and needs `python3` there; the token is never printed or sent back.
+- `preflight` asks GitHub whether the token Marketplace holds is still accepted. It runs on the instance over
+  ssh, where the token is, and needs `python3` there; the token is never printed or sent back. It prints the
+  config entry domain it used, GitHub's status and the rate limit.
 - `resources` requests every dashboard resource URL and fails on any that doesn't load.
 
-Both are read-only. Exit codes: 0 fine, 1 a problem found, 2 the instance could not be reached.
+Both are read-only. Exit codes: 0 fine, 1 a problem found, 2 the instance could not be reached or answered
+unexpectedly.
 
 ## Rotating a token
 
